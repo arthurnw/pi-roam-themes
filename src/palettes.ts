@@ -92,6 +92,44 @@ export interface ThemeFamily {
 	readonly dark: PaletteVariant;
 }
 
+function buildVariant(
+	id: ThemeId,
+	name: string,
+	scheme: "light" | "dark",
+	variantName: string,
+	colors: PaletteColors,
+): PaletteVariant {
+	return {
+		id,
+		name,
+		variantName,
+		scheme,
+		colors,
+		preview: {
+			canvas: colors.canvas,
+			surface: colors.surface,
+			text: colors.textPrimary,
+			accent: colors.accent,
+		},
+	};
+}
+
+function defineThemeFamily(input: {
+	readonly id: ThemeId;
+	readonly name: string;
+	readonly description: string;
+	readonly light: { readonly variantName: string; readonly colors: PaletteColors };
+	readonly dark: { readonly variantName: string; readonly colors: PaletteColors };
+}): ThemeFamily {
+	return {
+		id: input.id,
+		name: input.name,
+		description: input.description,
+		light: buildVariant(input.id, input.name, "light", input.light.variantName, input.light.colors),
+		dark: buildVariant(input.id, input.name, "dark", input.dark.variantName, input.dark.colors),
+	};
+}
+
 export const THEME_FAMILIES: readonly ThemeFamily[] = [
 	{
 		id: "default",
@@ -124,21 +162,12 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 	},
-	{
+	defineThemeFamily({
 		id: "flexoki",
 		name: "Flexoki",
 		description: "Warm inky palette inspired by analog paper and fountain pens.",
 		light: {
-			id: "flexoki",
-			name: "Flexoki",
 			variantName: "Light",
-			scheme: "light",
-			preview: {
-				canvas: "#FFFCF0",
-				surface: "#F2F0E5",
-				text: "#100F0F",
-				accent: "#205EA6",
-			},
 			colors: {
 				canvas: "#FFFCF0",
 				surface: "#F2F0E5",
@@ -169,16 +198,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 		dark: {
-			id: "flexoki",
-			name: "Flexoki",
 			variantName: "Dark",
-			scheme: "dark",
-			preview: {
-				canvas: "#100F0F",
-				surface: "#1C1B1A",
-				text: "#CECDC3",
-				accent: "#4385BE",
-			},
 			colors: {
 				canvas: "#100F0F",
 				surface: "#1C1B1A",
@@ -208,22 +228,13 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 				codeVariable: "#4385BE",
 			},
 		},
-	},
-	{
+	}),
+	defineThemeFamily({
 		id: "catppuccin",
 		name: "Catppuccin",
 		description: "Soothing pastel palette in Latte (light) and Mocha (dark).",
 		light: {
-			id: "catppuccin",
-			name: "Catppuccin",
 			variantName: "Latte",
-			scheme: "light",
-			preview: {
-				canvas: "#EFF1F5",
-				surface: "#E6E9EF",
-				text: "#4C4F69",
-				accent: "#8839EF",
-			},
 			colors: {
 				canvas: "#EFF1F5",
 				surface: "#E6E9EF",
@@ -254,16 +265,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 		dark: {
-			id: "catppuccin",
-			name: "Catppuccin",
 			variantName: "Mocha",
-			scheme: "dark",
-			preview: {
-				canvas: "#1E1E2E",
-				surface: "#181825",
-				text: "#CDD6F4",
-				accent: "#CBA6F7",
-			},
 			colors: {
 				canvas: "#1E1E2E",
 				surface: "#181825",
@@ -293,22 +295,13 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 				codeVariable: "#94E2D5",
 			},
 		},
-	},
-	{
+	}),
+	defineThemeFamily({
 		id: "rose-pine",
 		name: "Rosé Pine",
 		description: "All natural pine, faux fur, and Soho vibes in Dawn and Moon.",
 		light: {
-			id: "rose-pine",
-			name: "Rosé Pine",
 			variantName: "Dawn",
-			scheme: "light",
-			preview: {
-				canvas: "#FAF4ED",
-				surface: "#FFFAF3",
-				text: "#575279",
-				accent: "#286983",
-			},
 			colors: {
 				canvas: "#FAF4ED",
 				surface: "#FFFAF3",
@@ -339,16 +332,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 		dark: {
-			id: "rose-pine",
-			name: "Rosé Pine",
 			variantName: "Moon",
-			scheme: "dark",
-			preview: {
-				canvas: "#232136",
-				surface: "#2A273F",
-				text: "#E0DEF4",
-				accent: "#C4A7E7",
-			},
 			colors: {
 				canvas: "#232136",
 				surface: "#2A273F",
@@ -378,22 +362,13 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 				codeVariable: "#E0DEF4",
 			},
 		},
-	},
-	{
+	}),
+	defineThemeFamily({
 		id: "tokyo-night",
 		name: "Tokyo Night",
 		description: "Crisp indigo night and cool daylight tones.",
 		light: {
-			id: "tokyo-night",
-			name: "Tokyo Night",
 			variantName: "Day",
-			scheme: "light",
-			preview: {
-				canvas: "#E1E2E7",
-				surface: "#EAEBF0",
-				text: "#24283B",
-				accent: "#2959AA",
-			},
 			colors: {
 				canvas: "#E1E2E7",
 				surface: "#EAEBF0",
@@ -424,16 +399,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 		dark: {
-			id: "tokyo-night",
-			name: "Tokyo Night",
 			variantName: "Night",
-			scheme: "dark",
-			preview: {
-				canvas: "#1A1B26",
-				surface: "#16161E",
-				text: "#C0CAF5",
-				accent: "#7AA2F7",
-			},
 			colors: {
 				canvas: "#1A1B26",
 				surface: "#16161E",
@@ -463,22 +429,13 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 				codeVariable: "#C0CAF5",
 			},
 		},
-	},
-	{
+	}),
+	defineThemeFamily({
 		id: "gruvbox",
 		name: "Gruvbox",
 		description: "Retro groove with warm earthy contrast in Light and Dark.",
 		light: {
-			id: "gruvbox",
-			name: "Gruvbox",
 			variantName: "Light",
-			scheme: "light",
-			preview: {
-				canvas: "#FBF1C7",
-				surface: "#F2E5BC",
-				text: "#3C3836",
-				accent: "#AF3A03",
-			},
 			colors: {
 				canvas: "#FBF1C7",
 				surface: "#F2E5BC",
@@ -509,16 +466,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 		dark: {
-			id: "gruvbox",
-			name: "Gruvbox",
 			variantName: "Dark",
-			scheme: "dark",
-			preview: {
-				canvas: "#282828",
-				surface: "#1D2021",
-				text: "#EBDBB2",
-				accent: "#FE8019",
-			},
 			colors: {
 				canvas: "#282828",
 				surface: "#1D2021",
@@ -548,22 +496,13 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 				codeVariable: "#83A598",
 			},
 		},
-	},
-	{
+	}),
+	defineThemeFamily({
 		id: "nord",
 		name: "Nord",
 		description: "Arctic, north-bluish palette in Snow Storm and Polar Night.",
 		light: {
-			id: "nord",
-			name: "Nord",
 			variantName: "Snow Storm",
-			scheme: "light",
-			preview: {
-				canvas: "#ECEFF4",
-				surface: "#E5E9F0",
-				text: "#2E3440",
-				accent: "#436691",
-			},
 			colors: {
 				canvas: "#ECEFF4",
 				surface: "#E5E9F0",
@@ -594,16 +533,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 		dark: {
-			id: "nord",
-			name: "Nord",
 			variantName: "Polar Night",
-			scheme: "dark",
-			preview: {
-				canvas: "#2E3440",
-				surface: "#272C36",
-				text: "#ECEFF4",
-				accent: "#88C0D0",
-			},
 			colors: {
 				canvas: "#2E3440",
 				surface: "#272C36",
@@ -633,22 +563,13 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 				codeVariable: "#ECEFF4",
 			},
 		},
-	},
-	{
+	}),
+	defineThemeFamily({
 		id: "monokai",
 		name: "Monokai",
 		description: "Iconic high-contrast Monokai Pro tones in Light and Dark.",
 		light: {
-			id: "monokai",
-			name: "Monokai",
 			variantName: "Pro Light",
-			scheme: "light",
-			preview: {
-				canvas: "#FAFAFA",
-				surface: "#F2F1EE",
-				text: "#29242A",
-				accent: "#C2275E",
-			},
 			colors: {
 				canvas: "#FAFAFA",
 				surface: "#F2F1EE",
@@ -679,16 +600,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 		dark: {
-			id: "monokai",
-			name: "Monokai",
 			variantName: "Pro Dark",
-			scheme: "dark",
-			preview: {
-				canvas: "#2D2A2E",
-				surface: "#221F22",
-				text: "#FCFCFA",
-				accent: "#FF6188",
-			},
 			colors: {
 				canvas: "#2D2A2E",
 				surface: "#221F22",
@@ -718,22 +630,13 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 				codeVariable: "#FC9867",
 			},
 		},
-	},
-	{
+	}),
+	defineThemeFamily({
 		id: "maui",
 		name: "Maui",
 		description: "Crisp neutral surfaces with Radix teal in Light and violet in Dark.",
 		light: {
-			id: "maui",
-			name: "Maui",
 			variantName: "Light",
-			scheme: "light",
-			preview: {
-				canvas: "#FCFCFC",
-				surface: "#FFFFFF",
-				text: "#202020",
-				accent: "#008573",
-			},
 			colors: {
 				canvas: "#FCFCFC",
 				surface: "#FFFFFF",
@@ -764,16 +667,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 			},
 		},
 		dark: {
-			id: "maui",
-			name: "Maui",
 			variantName: "Dark",
-			scheme: "dark",
-			preview: {
-				canvas: "#111111",
-				surface: "#191919",
-				text: "#EEEEEE",
-				accent: "#6E56CF",
-			},
 			colors: {
 				canvas: "#111111",
 				surface: "#191919",
@@ -803,7 +697,7 @@ export const THEME_FAMILIES: readonly ThemeFamily[] = [
 				codeVariable: "#EEEEEE",
 			},
 		},
-	},
+	}),
 ];
 
 const FAMILY_MAP = new Map<ThemeId, ThemeFamily>(THEME_FAMILIES.map((family) => [family.id, family]));

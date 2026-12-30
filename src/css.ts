@@ -156,7 +156,7 @@ function buildTokenDeclarations(
 	];
 
 	// Optional accent override on primary buttons & Send button.
-	// When enabled, specificity (0,5,0) cleanly wins over svx.look's (0,4,0) monochrome primary fill without !important.
+	// When enabled, specificity (0,7,0) cleanly wins over svx.look (0,4,0) and anw.look-tweaks (0,5,0) without !important.
 	// When disabled, these tokens are omitted so svx.look's monochrome primary fill applies untouched.
 	if (accentPrimaryButtons) {
 		lines.push(

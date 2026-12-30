@@ -67,70 +67,62 @@ export function ThemesSettings(_props: PreferenceSectionProps) {
 		rememberThemeState(nextState);
 	}, []);
 
-	const handleSelectLight = useCallback(
-		(id: ThemeId) => {
-			if (id === lightTheme) return;
+	const updatePreferences = useCallback(
+		(
+			run: typeof runLight,
+			next: { readonly lightTheme: ThemeId; readonly darkTheme: ThemeId; readonly accentPrimaryButtons: boolean },
+			persist: (ctx: Parameters<typeof setLightTheme>[1]) => Promise<void>,
+		) => {
 			setError(null);
-			commitOptimistic(id, darkTheme, accentPrimaryButtons);
-			void runLight(async (ctx) => {
+			commitOptimistic(next.lightTheme, next.darkTheme, next.accentPrimaryButtons);
+			void run(async (ctx) => {
 				try {
-					await setLightTheme(id, ctx);
+					await persist(ctx);
 				} catch {
 					commitOptimistic(lightTheme, darkTheme, accentPrimaryButtons);
 					setError(t("saveFailed"));
 				}
 			});
 		},
-		[accentPrimaryButtons, commitOptimistic, darkTheme, lightTheme, runLight, setLightTheme, t],
+		[accentPrimaryButtons, commitOptimistic, darkTheme, lightTheme, t],
+	);
+
+	const handleSelectLight = useCallback(
+		(id: ThemeId) => {
+			if (id === lightTheme) return;
+			updatePreferences(runLight, { lightTheme: id, darkTheme, accentPrimaryButtons }, (ctx) =>
+				setLightTheme(id, ctx),
+			);
+		},
+		[accentPrimaryButtons, darkTheme, lightTheme, runLight, setLightTheme, updatePreferences],
 	);
 
 	const handleSelectDark = useCallback(
 		(id: ThemeId) => {
 			if (id === darkTheme) return;
-			setError(null);
-			commitOptimistic(lightTheme, id, accentPrimaryButtons);
-			void runDark(async (ctx) => {
-				try {
-					await setDarkTheme(id, ctx);
-				} catch {
-					commitOptimistic(lightTheme, darkTheme, accentPrimaryButtons);
-					setError(t("saveFailed"));
-				}
-			});
+			updatePreferences(runDark, { lightTheme, darkTheme: id, accentPrimaryButtons }, (ctx) =>
+				setDarkTheme(id, ctx),
+			);
 		},
-		[accentPrimaryButtons, commitOptimistic, darkTheme, lightTheme, runDark, setDarkTheme, t],
+		[accentPrimaryButtons, darkTheme, lightTheme, runDark, setDarkTheme, updatePreferences],
 	);
 
 	const handleSelectPair = useCallback(
 		(id: ThemeId) => {
 			if (lightTheme === id && darkTheme === id) return;
-			setError(null);
-			commitOptimistic(id, id, accentPrimaryButtons);
-			void runPair(async (ctx) => {
-				try {
-					await Promise.all([setLightTheme(id, ctx), setDarkTheme(id, ctx)]);
-				} catch {
-					commitOptimistic(lightTheme, darkTheme, accentPrimaryButtons);
-					setError(t("saveFailed"));
-				}
+			updatePreferences(runPair, { lightTheme: id, darkTheme: id, accentPrimaryButtons }, async (ctx) => {
+				await Promise.all([setLightTheme(id, ctx), setDarkTheme(id, ctx)]);
 			});
 		},
-		[accentPrimaryButtons, commitOptimistic, darkTheme, lightTheme, runPair, setDarkTheme, setLightTheme, t],
+		[accentPrimaryButtons, darkTheme, lightTheme, runPair, setDarkTheme, setLightTheme, updatePreferences],
 	);
 
 	const handleToggleAccent = useCallback(() => {
 		const next = !accentPrimaryButtons;
-		setError(null);
-		commitOptimistic(lightTheme, darkTheme, next);
-		void runAccent(async (ctx) => {
-			try {
-				await setAccentPrimaryButtons(next, ctx);
-			} catch {
-				commitOptimistic(lightTheme, darkTheme, accentPrimaryButtons);
-				setError(t("saveFailed"));
-			}
-		});
-	}, [accentPrimaryButtons, commitOptimistic, darkTheme, lightTheme, runAccent, setAccentPrimaryButtons, t]);
+		updatePreferences(runAccent, { lightTheme, darkTheme, accentPrimaryButtons: next }, (ctx) =>
+			setAccentPrimaryButtons(next, ctx),
+		);
+	}, [accentPrimaryButtons, darkTheme, lightTheme, runAccent, setAccentPrimaryButtons, updatePreferences]);
 
 	return (
 		<div className="anw-themes">
