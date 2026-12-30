@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "anw.themes",
+	"version": "0.1.0",
+	"title": "Themes",
+	"description": "Pure color-token themes with independent Light and Dark palettes (Flexoki, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox, Nord, Monokai, and Maui), compatible with Look.",
+	"icon": "draw",
+	"requires": ["pi.preferences"]
+}
