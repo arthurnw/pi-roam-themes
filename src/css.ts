@@ -172,8 +172,10 @@ function buildTokenDeclarations(
 }
 
 function buildSchemeBlock(scheme: "light" | "dark", declarations: string): string {
-	const explicitSelector = `:root:root:root:root[data-color-scheme="${scheme}"]`;
-	const systemSelector = `:root:root:root:root:not([data-color-scheme])`;
+	// Six `:root` selectors + attribute selector = specificity (0, 7, 0), beating `svx.look` (0, 4, 0)
+	// and `anw.look-tweaks` (0, 5, 0) cleanly without `!important`.
+	const explicitSelector = `:root:root:root:root:root:root[data-color-scheme="${scheme}"]`;
+	const systemSelector = `:root:root:root:root:root:root:not([data-color-scheme])`;
 	return [
 		`${explicitSelector} {\n${declarations}\n}`,
 		`@media (prefers-color-scheme: ${scheme}) {\n\t${systemSelector} {\n${declarations.replace(/^/gm, "\t")}\n\t}\n}`,

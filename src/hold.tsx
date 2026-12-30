@@ -14,9 +14,9 @@ const CURRENT = ["current"] as const;
 
 /**
  * Page-wide hold that subscribes to the person's synced theme preferences (`pi.preferences`)
- * and keeps the single `<style data-anw-themes>` element in sync. Uses localStorage as a
- * fast-path cache until the live preference hold connects, and removes the stylesheet cleanly
- * on unmount. Never mutates `data-color-scheme` and needs zero MutationObservers.
+ * and keeps the constructable stylesheet in `document.adoptedStyleSheets` in sync. Uses
+ * localStorage as a fast-path cache until the live preference hold connects, and removes the
+ * stylesheet cleanly on unmount. Never mutates `data-color-scheme` and needs zero MutationObservers.
  */
 export function ThemesHold() {
 	const lightHold = useHeld(MyPreferences, { key: LightTheme.name }, CURRENT);

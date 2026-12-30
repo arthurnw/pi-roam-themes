@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { applyThemeStyles, removeThemeStyles } from "../src/apply.ts";
 import { generateThemeCss } from "../src/css.ts";
 import {
 	getPaletteVariant,
@@ -176,7 +177,7 @@ describe("generateThemeCss", () => {
 			darkTheme: "default",
 			accentPrimaryButtons: true,
 		});
-		assert.match(lightOnly, /:root:root:root:root\[data-color-scheme="light"\]/);
+		assert.match(lightOnly, /:root:root:root:root:root:root\[data-color-scheme="light"\]/);
 		assert.match(lightOnly, /@media \(prefers-color-scheme: light\)/);
 		assert.doesNotMatch(lightOnly, /data-color-scheme="dark"/);
 		assert.doesNotMatch(lightOnly, /prefers-color-scheme: dark/);
@@ -186,7 +187,7 @@ describe("generateThemeCss", () => {
 			darkTheme: "maui",
 			accentPrimaryButtons: true,
 		});
-		assert.match(darkOnly, /:root:root:root:root\[data-color-scheme="dark"\]/);
+		assert.match(darkOnly, /:root:root:root:root:root:root\[data-color-scheme="dark"\]/);
 		assert.match(darkOnly, /@media \(prefers-color-scheme: dark\)/);
 		assert.doesNotMatch(darkOnly, /data-color-scheme="light"/);
 		assert.doesNotMatch(darkOnly, /prefers-color-scheme: light/);
@@ -236,6 +237,65 @@ describe("generateThemeCss", () => {
 			for (const decl of declarations) {
 				assert.ok(decl.startsWith("--semantic-color-"), `${id}: unexpected non-color declaration: ${decl}`);
 			}
+		}
+	});
+});
+
+describe("applyThemeStyles (CSP-safe adoptedStyleSheets)", () => {
+	it("applies, updates in-place, clears on default, and cleans up via adoptedStyleSheets without inline <style>", () => {
+		class FakeCSSStyleSheet {
+			cssText = "";
+			replaceSync(text: string): void {
+				this.cssText = text;
+			}
+		}
+
+		const unrelatedSheet = new FakeCSSStyleSheet();
+		unrelatedSheet.replaceSync(":root { --unrelated: 1; }");
+		let createdStyleElements = 0;
+
+		const fakeDocument = {
+			adoptedStyleSheets: [unrelatedSheet] as FakeCSSStyleSheet[],
+			createElement(tag: string) {
+				if (tag.toLowerCase() === "style") createdStyleElements += 1;
+				return {};
+			},
+		};
+
+		const origDocument = globalThis.document;
+		const origCSSStyleSheet = globalThis.CSSStyleSheet;
+		Object.defineProperty(globalThis, "document", { value: fakeDocument, configurable: true });
+		Object.defineProperty(globalThis, "CSSStyleSheet", { value: FakeCSSStyleSheet, configurable: true });
+
+		try {
+			// Applying a theme adds one constructable sheet alongside existing adopted sheets.
+			applyThemeStyles({ lightTheme: "tokyo-night", darkTheme: "tokyo-night", accentPrimaryButtons: true });
+			assert.equal(createdStyleElements, 0, "must never create CSP-blocked inline <style> elements");
+			assert.equal(fakeDocument.adoptedStyleSheets.length, 2);
+			const themeSheet = fakeDocument.adoptedStyleSheets[1];
+			assert.match(themeSheet.cssText, /--semantic-color-background-canvas: #1A1B26;/);
+
+			// Switching themes updates the same adopted sheet in-place (no duplicate sheets).
+			applyThemeStyles({ lightTheme: "maui", darkTheme: "maui", accentPrimaryButtons: false });
+			assert.equal(fakeDocument.adoptedStyleSheets.length, 2);
+			assert.equal(fakeDocument.adoptedStyleSheets[1], themeSheet);
+			assert.match(themeSheet.cssText, /--semantic-color-background-canvas: #111111;/);
+			assert.doesNotMatch(themeSheet.cssText, /--semantic-color-background-fill-primary:/);
+
+			// Switching both palettes to default removes our sheet while keeping unrelated sheets.
+			applyThemeStyles({ lightTheme: "default", darkTheme: "default", accentPrimaryButtons: true });
+			assert.equal(fakeDocument.adoptedStyleSheets.length, 1);
+			assert.equal(fakeDocument.adoptedStyleSheets[0], unrelatedSheet);
+
+			// Re-apply then verify removeThemeStyles() cleans up cleanly on unmount.
+			applyThemeStyles({ lightTheme: "flexoki", darkTheme: "nord", accentPrimaryButtons: true });
+			assert.equal(fakeDocument.adoptedStyleSheets.length, 2);
+			removeThemeStyles();
+			assert.equal(fakeDocument.adoptedStyleSheets.length, 1);
+			assert.equal(fakeDocument.adoptedStyleSheets[0], unrelatedSheet);
+		} finally {
+			Object.defineProperty(globalThis, "document", { value: origDocument, configurable: true });
+			Object.defineProperty(globalThis, "CSSStyleSheet", { value: origCSSStyleSheet, configurable: true });
 		}
 	});
 });

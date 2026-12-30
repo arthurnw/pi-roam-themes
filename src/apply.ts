@@ -1,8 +1,10 @@
 import { generateThemeCss, type ThemeCssOptions } from "./css.ts";
 import { isThemeId, type ThemeId } from "./palettes.ts";
 
-const STYLE_ATTR = "data-anw-themes";
 const STORAGE_KEY = "anw.themes:remembered";
+const SHEET_MARKER = "__anwThemesSheet" as const;
+
+type TaggedStyleSheet = CSSStyleSheet & { [SHEET_MARKER]?: true };
 
 export interface StoredThemeState {
 	readonly lightTheme: ThemeId;
@@ -44,30 +46,44 @@ export function rememberThemeState(state: StoredThemeState): void {
 	}
 }
 
-/**
- * Applies or updates the single `<style data-anw-themes>` element in `document.head`.
- * Removes the element completely when both Light and Dark palettes are `"default"`.
- */
-export function applyThemeStyles(options: ThemeCssOptions): void {
-	if (typeof document === "undefined") return;
-	const css = generateThemeCss(options);
-	const existing = document.head.querySelector<HTMLStyleElement>(`style[${STYLE_ATTR}]`);
-	if (!css) {
-		existing?.remove();
-		return;
-	}
-	const el = existing ?? document.createElement("style");
-	if (existing === null) {
-		el.setAttribute(STYLE_ATTR, "");
-		document.head.append(el);
-	}
-	if (el.textContent !== css) {
-		el.textContent = css;
-	}
+function isTaggedSheet(sheet: CSSStyleSheet): sheet is TaggedStyleSheet {
+	return (sheet as TaggedStyleSheet)[SHEET_MARKER] === true;
 }
 
-/** Removes the theme `<style>` element cleanly on plugin unload / unmount. */
+/**
+ * Applies or updates the theme rules via a constructable `CSSStyleSheet` in `document.adoptedStyleSheets`.
+ *
+ * Pi Roam enforces `Content-Security-Policy: style-src 'self'`, which blocks inline `<style>` tags;
+ * constructable stylesheets are allowed by CSP and update instantaneously via `replaceSync`.
+ * Removes the adopted sheet completely when both Light and Dark palettes are `"default"`.
+ */
+export function applyThemeStyles(options: ThemeCssOptions): void {
+	if (typeof document === "undefined" || typeof CSSStyleSheet === "undefined") return;
+	const css = generateThemeCss(options);
+	const adopted = document.adoptedStyleSheets ?? [];
+	const existing = adopted.find(isTaggedSheet);
+
+	if (!css) {
+		if (existing !== undefined) {
+			document.adoptedStyleSheets = adopted.filter((sheet) => !isTaggedSheet(sheet));
+		}
+		return;
+	}
+
+	if (existing !== undefined) {
+		existing.replaceSync(css);
+		return;
+	}
+
+	const sheet: TaggedStyleSheet = new CSSStyleSheet();
+	sheet[SHEET_MARKER] = true;
+	sheet.replaceSync(css);
+	document.adoptedStyleSheets = [...adopted, sheet];
+}
+
+/** Removes our adopted stylesheet cleanly on plugin unload / unmount. */
 export function removeThemeStyles(): void {
-	if (typeof document === "undefined") return;
-	document.head.querySelector(`style[${STYLE_ATTR}]`)?.remove();
+	if (typeof document === "undefined" || !Array.isArray(document.adoptedStyleSheets)) return;
+	if (!document.adoptedStyleSheets.some(isTaggedSheet)) return;
+	document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => !isTaggedSheet(sheet));
 }
