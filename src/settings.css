@@ -266,3 +266,15 @@
 .anw-themes__switch[data-checked="true"] .anw-themes__switch-thumb {
 	transform: translateX(1rem);
 }
+
+@media (width < 48rem), (pointer: coarse) {
+	.anw-themes__pair-chip {
+		min-block-size: 2.25rem;
+	}
+
+	.anw-themes__switch::before {
+		content: "";
+		position: absolute;
+		inset: -0.375rem;
+	}
+}
